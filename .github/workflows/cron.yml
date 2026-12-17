@@ -1,0 +1,27 @@
+name: Trigger Kalendar Peringatan Cron
+
+on:
+  schedule:
+    - cron: '*/5 * * * *' # Jalan setiap 5 minit
+  workflow_dispatch:      # Benarkan kita tekan butang Run manual untuk uji
+
+jobs:
+  visit-cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pasang Playwright & Buka cron_send.php
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+          node -e "
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch();
+            const page = await browser.newPage();
+            await page.goto('http://kalendarperingatan.wuaze.com/cron_send.php', { waitUntil: 'networkidle', timeout: 30000 });
+            await page.waitForTimeout(4000); // Tunggu skrip aes.js InfinityFree selesai
+            const text = await page.innerText('body');
+            console.log('Respons pelayan:', text.substring(0, 300));
+            await browser.close();
+          })();
+          "
